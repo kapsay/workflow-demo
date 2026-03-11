@@ -1,0 +1,51 @@
+main:
+    steps:
+    - init:
+        assign:
+            - randomgen_endpoint: "https://randomgen-function-x3ie4t53xa-uc.a.run.app"
+            - multiply_endpoint: "https://multiply-function-x3ie4t53xa-uc.a.run.app"
+            - ext_api_endpoint: "https://api.mathjs.org/v4/"
+            - floor_endpoint: "https://floor-x3ie4t53xa-uc.a.run.app"
+    - randomgen_function:
+        call: http.get
+        args:
+            url: ${randomgen_endpoint}
+            auth:
+                type: OIDC
+                audience: ${randomgen_endpoint}
+        result: randomgen_result
+    - multiply_function:
+        call: http.post
+        args:
+            url: ${multiply_endpoint}
+            body:
+                input: ${randomgen_result.body.random}
+            auth:
+                type: OIDC
+                audience: ${multiply_endpoint}
+        result: multiply_result
+    - log_function:
+        call: http.get
+        args:
+            url: ${ext_api_endpoint}
+            query:
+                expr: ${"log(" + string(multiply_result.body.multiplied) + ")"}
+        result: log_result
+    - floor_function:
+        call: http.post
+        args:
+            url: ${floor_endpoint}
+            auth:
+                type: OIDC
+            body:
+                input: ${log_result.body}
+        result: floor_result
+    - create_output_map:
+        assign:
+        - outputMap:
+            randomResult: ${randomgen_result}
+            multiplyResult: ${multiply_result}
+            logResult: ${log_result}
+            floorResult: ${floor_result}
+    - return_output:
+        return: ${outputMap}
